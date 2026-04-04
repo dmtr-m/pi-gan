@@ -4,7 +4,7 @@ import torch
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 
-from cluster_model import NucleonGATClusterer
+from clustering.clustering_model.model import NucleonGATClusterer
 from oc_loss import ObjectCondensationLoss
 
 

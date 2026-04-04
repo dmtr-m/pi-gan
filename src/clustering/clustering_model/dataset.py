@@ -13,15 +13,14 @@ class ClusterDataset(Dataset):
     """
     Dataset backed by the flat Parquet file produced by `data_mining.save_dataset`.
 
-    Each sample is one (cluster, candidate) pair identified by
-    (event_id, cluster_id, candidate_idx).  Returns:
-        x  —  nucleon features  (|C|, 8)  float32
-        y  —  per-nucleon labels (|C|,)   long    0 = nucleus, 1 = noise
-        nucleus_A, nucleus_Z  — candidate nucleus identity (int scalars)
+    Each sample is one event identified by ``event_id``.  Returns:
+        x  —  nucleon features  (N, 8)  float32  layout: (Px,Py,Pz,E,X,Y,Z,type)
+        y  —  per-nucleon cluster IDs  (N,)  long  as assigned by LorentzDBSCAN
+              (−1 = noise/unclustered)
 
     Nucleon order within each sample is randomly shuffled at every access to
     encourage the model to be permutation-invariant.
-    Use `collate_fn` from this module to batch variable-length sequences.
+    Use ``collate_fn`` from this module to batch variable-length sequences.
     """
 
     def __init__(

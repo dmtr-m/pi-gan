@@ -14,9 +14,16 @@ class NucleonDataset(Dataset):
             n_events: int = None,  # type: ignore
     ):
         """
-        Dataset for nucleons.
+        Dataset for nucleons from heavy-ion collision events.
+
         Args:
-            file_path: Path to parquet file.
+            file_path: Path to parquet file containing collision event data.
+            particle_type: Which nucleons to include:
+                - ``"Spectators"``      — all spectator nucleons (status == 0)
+                - ``"SpectatorsLeft"``  — spectators with Pz < 0
+                - ``"SpectatorsRight"`` — spectators with Pz > 0
+                - ``"Participants"``    — participant nucleons (status > 0)
+                - ``"All"``             — no status filter
             n_events: Optional limit on the number of events to load.
         """
         self.df = pl.read_parquet(file_path)

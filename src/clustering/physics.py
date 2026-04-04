@@ -1,7 +1,19 @@
 import math
 import numpy as np
 
-def weizsacker_formula(A: int, Z: int):
+def weizsacker_formula(A: int, Z: int) -> float:
+    """
+    Weizsäcker semi-empirical mass formula: total nuclear binding energy in MeV.
+
+    B(A, Z) = a_1·A − a_2·A^(2/3) − a_3·Z²/A^(1/3) − a_4·(A/2−Z)²/A + δ·A^(−3/4)
+
+    Terms: volume (a_1), surface (a_2), Coulomb (a_3), asymmetry (a_4), pairing (δ).
+    Pairing δ = +34 MeV for even-even nuclei, −34 MeV for odd-odd, 0 otherwise.
+
+    :param A: mass number (protons + neutrons), must be > 0
+    :param Z: atomic number (protons)
+    :return: binding energy in MeV
+    """
     a_1 = 15.75  # MeV
     a_2 = 17.80  # MeV
     a_3 = 0.711  # MeV
