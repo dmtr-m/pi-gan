@@ -1,4 +1,4 @@
-# PiGAN — Physics-Informed GAN: Clustering module
+# PI-GAN — Physics-Informed GAN: Clustering module
 
 A deep learning pipeline for identifying nuclear fragments (clusters of nucleons) produced in heavy-ion collision simulations. The name reflects the physics-informed design: Lorentz-covariant distances, QMD potentials, and the Weizsäcker binding-energy formula are embedded directly into the model architecture and training losses.
 
