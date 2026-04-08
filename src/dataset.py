@@ -10,20 +10,13 @@ class NucleonDataset(Dataset):
     def __init__(
             self,
             file_path: str,
-            particle_type: Literal["Spectators", "SpectatorsLeft", "SpectatorsRight", "Participants", "All"],
+            particle_type: Literal["SpectatorsLeft", "SpectatorsRight", "Participants", "All"],
             n_events: int = None,  # type: ignore
     ):
         """
-        Dataset for nucleons from heavy-ion collision events.
-
+        Dataset for nucleons.
         Args:
-            file_path: Path to parquet file containing collision event data.
-            particle_type: Which nucleons to include:
-                - ``"Spectators"``      — all spectator nucleons (status == 0)
-                - ``"SpectatorsLeft"``  — spectators with Pz < 0
-                - ``"SpectatorsRight"`` — spectators with Pz > 0
-                - ``"Participants"``    — participant nucleons (status > 0)
-                - ``"All"``             — no status filter
+            file_path: Path to parquet file.
             n_events: Optional limit on the number of events to load.
         """
         self.df = pl.read_parquet(file_path)
@@ -40,11 +33,11 @@ class NucleonDataset(Dataset):
             # Filter dataframe to only include selected events
             self.df = self.df.filter(pl.col("event_id").is_in(self.event_ids))
         
-        if particle_type == "Spectators":
+        if particle_type == "Participants":
             self.df = (
                 self.df
                 .filter(
-                    pl.col("fParticles.fStatus") == 0
+                    pl.col("fParticles.fStatus") > 0
                 )
             )
         elif particle_type == "SpectatorsLeft":
@@ -59,13 +52,6 @@ class NucleonDataset(Dataset):
                 self.df
                 .filter(
                     (pl.col("fParticles.fStatus") == 0) & (pl.col("fParticles.fPz") > 0)
-                )
-            )
-        elif particle_type == "Participants":
-            self.df = (
-                self.df
-                .filter(
-                    pl.col("fParticles.fStatus") > 0
                 )
             )
 
@@ -116,29 +102,25 @@ class NucleonDataset(Dataset):
 
 def collate_fn(batch):
     """
-    Collate function to pad variable-length sequences and build attention masks.
-
-    Works for both NucleonDataset and ClusterDecayDataset items.
-    nucleus_A / nucleus_Z scalars (present in ClusterDecayDataset) are passed
-    through as plain lists.
+    Collate function to pad variable length events and create masks.
     """
     xs = [item["x"] for item in batch]
     ys = [item["y"] for item in batch]
 
-    # xs: (batch_size, max_nucleons, n_features)
-    # ys: (batch_size, max_nucleons)  — padding value -100 is ignored by CrossEntropyLoss
+    # Pad sequences with 0.
+    # xs: (batch_size, max_particles, n_features)
+    # ys: (batch_size, max_particles)
     x_padded = pad_sequence(xs, batch_first=True, padding_value=0.0)
-    y_padded = pad_sequence(ys, batch_first=True, padding_value=-100)
+    y_padded = pad_sequence(ys, batch_first=True, padding_value=-100)  # -100 for padding in labels (to avoid conflict with -1 noise)
 
-    # mask: True for real nucleons, False for padding
+    # Create mask: True for real particles, False for padding
+    # mask: (batch_size, max_particles)
     mask = torch.zeros(x_padded.shape[:2], dtype=torch.bool)
     for i, x in enumerate(xs):
         mask[i, :len(x)] = True
 
-    result = {"x": x_padded, "y": y_padded, "mask": mask}
-
-    if "nucleus_A" in batch[0]:
-        result["nucleus_A"] = torch.tensor([item["nucleus_A"] for item in batch], dtype=torch.int32)
-        result["nucleus_Z"] = torch.tensor([item["nucleus_Z"] for item in batch], dtype=torch.int32)
-
-    return result
+    return {
+        "x": x_padded,
+        "y": y_padded,
+        "mask": mask
+    }
